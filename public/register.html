@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ลงทะเบียนตัวละคร | Prime Boxing</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #e94560;
+            --dark: #1a1a2e;
+            --darker: #16213e;
+            --success: #2ed573;
+            --error: #ff4757;
+        }
+        body {
+            font-family: 'Kanit', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .register-card {
+            background: rgba(22, 33, 62, 0.95);
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 600px;
+            width: 100%;
+            border: 2px solid rgba(233, 69, 96, 0.3);
+        }
+        .register-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .register-header i {
+            font-size: 60px;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+        .register-header h1 {
+            font-family: 'Oswald', sans-serif;
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        .register-header h1 span { color: var(--primary); }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        .form-group label {
+            display: block;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(26, 26, 46, 0.8);
+            border: 2px solid rgba(15, 52, 96, 0.5);
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .btn-register {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary) 0%, #c13651 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-discord {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #5865F2 0%, #4752C4 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+        .message.success {
+            background: rgba(46, 213, 115, 0.2);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+        .message.error {
+            background: rgba(255, 71, 87, 0.2);
+            border: 2px solid var(--error);
+            color: var(--error);
+        }
+        .user-info-box {
+            background: rgba(15, 52, 96, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .user-info-box img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="register-card">
+        <div class="register-header">
+            <i class="fas fa-hand-fist"></i>
+            <h1>ลงทะเบียน <span>ตัวละคร</span></h1>
+            <p>สร้างตัวละครของคุณเพื่อเข้าสู่สังเวียน</p>
+        </div>
+
+        <div id="loginSection">
+            <button class="btn-discord" onclick="loginWithDiscord()">
+                <i class="fab fa-discord"></i>
+                เข้าสู่ระบบด้วย Discord
+            </button>
+        </div>
+
+        <div id="registerSection" style="display: none;">
+            <div class="user-info-box">
+                <img id="userAvatar" src="" alt="Avatar">
+                <div>
+                    <h3 id="userName"></h3>
+                    <p id="userId"></p>
+                </div>
+            </div>
+
+            <form id="registerForm">
+                <div class="form-group">
+                    <label>ชื่อ (First Name)</label>
+                    <input type="text" id="firstname" required pattern="[A-Za-z]{2,20}">
+                </div>
+                <div class="form-group">
+                    <label>นามสกุล (Last Name)</label>
+                    <input type="text" id="lastname" required pattern="[A-Za-z]{2,20}">
+                </div>
+                <button type="submit" class="btn-register">
+                    <i class="fas fa-check-circle"></i> ยืนยันลงทะเบียน
+                </button>
+            </form>
+        </div>
+
+        <div id="message" class="message"></div>
+    </div>
+
+    <script>
+        // ️ เปลี่ยนเป็น URL API ของคุณ
+        const API_URL = 'http://localhost:3001'; // หรือ https://your-api.ngrok.io
+        
+        let discordToken = null;
+        let userData = null;
+
+        // ตรวจสอบ Token จาก localStorage
+        window.onload = function() {
+            const token = localStorage.getItem('discord_token');
+            if (token) {
+                checkAuth(token);
+            }
+        };
+
+        async function checkAuth(token) {
+            try {
+                const response = await fetch(`${API_URL}/api/auth/check`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.loggedIn) {
+                    discordToken = token;
+                    userData = data.user;
+                    showRegisterSection();
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+            }
+        }
+
+        function loginWithDiscord() {
+            window.location.href = `${API_URL}/api/auth/discord`;
+        }
+
+        // รับ Callback จาก Discord
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get('code');
+        
+        if (code) {
+            handleDiscordCallback(code);
+        }
+
+        async function handleDiscordCallback(code) {
+            try {
+                const response = await fetch(`${API_URL}/api/auth/discord/callback?code=${code}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    localStorage.setItem('discord_token', data.token);
+                    discordToken = data.token;
+                    userData = data.user;
+                    showRegisterSection();
+                    window.history.replaceState({}, '', '/register.html');
+                }
+            } catch (error) {
+                showMessage('❌ เกิดข้อผิดพลาดในการเข้าสู่ระบบ', 'error');
+            }
+        }
+
+        function showRegisterSection() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('registerSection').style.display = 'block';
+            
+            document.getElementById('userAvatar').src = userData.avatar;
+            document.getElementById('userName').textContent = userData.username;
+            document.getElementById('userId').textContent = `Discord ID: ${userData.id}`;
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const firstname = document.getElementById('firstname').value;
+            const lastname = document.getElementById('lastname').value;
+            
+            const response = await fetch(`${API_URL}/api/register`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    discordId: `discord:${userData.id}`,
+                    firstname: firstname,
+                    lastname: lastname,
+                    username: userData.username,
+                    avatar: userData.avatar
+                })
+            });
+            
+            const result = await response.json();
+            showMessage(result.message, result.success ? 'success' : 'error');
+            
+            if (result.success) {
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 2000);
+            }
+        });
+
+        function showMessage(text, type) {
+            const msgDiv = document.getElementById('message');
+            msgDiv.textContent = text;
+            msgDiv.className = `message ${type}`;
+            msgDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
